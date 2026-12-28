@@ -1,0 +1,88 @@
+{
+  "answer": {
+    "title": "Unprocessable Content",
+    "detail": "Before we can continue, please fix the following:",
+    "status": 422,
+    "errors": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "roleId",
+          "messages": [
+            "Enter a valid ID."
+          ]
+        }
+      ],
+      "body": {
+        "children": {
+          "redirect_uris": {
+            "children": {
+              "0": {
+                "messages": [
+                  "Enter an HTTPS URL."
+                ]
+              }
+            }
+          },
+          "display_name": {
+            "messages": [
+              "Enter a name.",
+              "Use at most 100 characters."
+            ]
+          },
+          "field_1": {
+            "messages": [
+              "Enter a value."
+            ]
+          },
+          "field_2": {
+            "messages": [
+              "Enter a value."
+            ]
+          },
+          "field_3": {
+            "messages": [
+              "Enter a value."
+            ]
+          },
+          "field_4": {
+            "messages": [
+              "Enter a value."
+            ]
+          },
+          "field_5": {
+            "messages": [
+              "Enter a value."
+            ]
+          },
+          "field_6": {
+            "messages": [
+              "Enter a value."
+            ]
+          },
+          "field_7": {
+            "messages": [
+              "Enter a value."
+            ]
+          },
+          "field_8": {
+            "messages": [
+              "Enter a value."
+            ]
+          },
+          "field_9": {
+            "messages": [
+              "Enter a value."
+            ]
+          },
+          "field_10": {
+            "messages": [
+              "Enter a value."
+            ]
+          }
+        }
+      }
+    }
+  },
+  "message": "Before we can continue, please fix the following: roleId: Enter a valid ID.; redirect_uris.0: Enter an HTTPS URL.; display_name: Enter a name. Use at most 100 characters.; field_1: Enter a value.; field_2: Enter a value.; field_3: Enter a value.; field_4: Enter a value.; field_5: Enter a value.; field_6: Enter a value.; field_7: Enter a value.; and 3 more."
+}

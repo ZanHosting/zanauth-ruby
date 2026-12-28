@@ -1,0 +1,43 @@
+# Publishes the gem to RubyGems when a version tag (v2026.12.0) is pushed.
+# It uses RubyGems trusted publishing: the gem's settings on rubygems.org name this
+# repository and this workflow, so no API key is stored anywhere.
+# The first version is published by hand; the first step ends the job green when the
+# gem's version is already on RubyGems, and fails on any other answer.
+# For a gem's first push through a pending trusted publisher, release-gem needs
+# the number of the RubyGems account that owns the gem (`owner` below).
+name: Publish
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: rubygems
+    permissions:
+      id-token: write
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: "3.4"
+      - name: Stop when this version is already on RubyGems
+        id: registry
+        run: |
+          version=$(ruby -e 'print Gem::Specification.load("zanauth.gemspec").version')
+          status=$(curl -sS -o /dev/null -w '%{http_code}' "https://rubygems.org/api/v2/rubygems/zanauth/versions/$version.json")
+          case "$status" in
+            200) echo "zanauth $version is already on RubyGems, so there is nothing to publish."
+                 echo "published=true" >> "$GITHUB_OUTPUT" ;;
+            404) echo "published=false" >> "$GITHUB_OUTPUT" ;;
+            *) echo "RubyGems answered $status, so the job cannot tell whether zanauth $version is on it." >&2
+               exit 1 ;;
+          esac
+      - if: steps.registry.outputs.published != 'true'
+        run: ./test.sh
+      - if: steps.registry.outputs.published != 'true'
+        uses: rubygems/release-gem@2654a0fe0dc39725c07fe84d7fe863a084f2424e # v1.5.0
+        with:
+          owner: 259228
