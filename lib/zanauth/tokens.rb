@@ -92,10 +92,11 @@ module ZanAuth
     end
 
     # Introspects a static API key with ZanAuth (RFC 7662). Makes a network request.
-    def introspect(static_key)
+    def introspect(static_key, client_ip: nil)
+      address = Internal.client_ip_fields(client_ip)
       raise ConfigError.new("missing_credential", "Introspection needs the app's credential.") unless @auth.confidential?
 
-      data = @auth.post("introspection_endpoint", { "token" => static_key })
+      data = @auth.post("introspection_endpoint", { "token" => static_key }.merge(address))
       Introspection.new(active: data["active"] == true, raw: data)
     end
 

@@ -21,7 +21,7 @@ module ZanAuth
 
     # Builds the hosted sign-in URL and returns the PendingSignIn state to seal until +finish+.
     def start(redirect_uri, scopes: ["openid", "profile", "email"], prompt: nil, login_hint: nil, ui_locales: nil,
-              resource: nil, extra_parameters: {})
+              resource: nil, extra_parameters: {}, invite_key: nil)
       extra = extra_parameters.transform_keys(&:to_s)
       if (own = extra.keys.find { |name| OWN_PARAMETERS.include?(name) })
         raise ConfigError.new("invalid_config", "extra_parameters may not name '#{own}': the SDK sets it itself.")
@@ -37,11 +37,14 @@ module ZanAuth
       { "prompt" => prompt, "login_hint" => login_hint, "ui_locales" => ui_locales, "resource" => resource }
         .each { |name, value| params[name] = value if value }
       params.merge!(extra)
+      # After the extra parameters, so that the option counts when both name the key.
+      params["za_invite_key"] = invite_key.to_s unless invite_key.to_s.empty?
       SignInStart.new(url: "#{endpoint}#{endpoint.include?('?') ? '&' : '?'}#{URI.encode_www_form(params)}", pending: pending)
     end
 
     # Validates the callback URL, exchanges the authorization code, and verifies the ID token.
-    def finish(callback_url, pending)
+    def finish(callback_url, pending, client_ip: nil)
+      address = Internal.client_ip_fields(client_ip)
       refuse("pending_expired", "The sign-in took too long. Start it again.") if @clock.call >= pending.expires_at
       query = read_query(callback_url)
       unless Internal.same?(query["state"], pending.state)
@@ -60,7 +63,7 @@ module ZanAuth
       refuse("invalid_callback", "Callback URL is missing 'code'.") if code.to_s.empty?
 
       data = @auth.tokens({ "grant_type" => "authorization_code", "code" => code, "redirect_uri" => pending.redirect_uri,
-                            "code_verifier" => pending.code_verifier })
+                            "code_verifier" => pending.code_verifier }.merge(address))
       id_token = Internal.text(data["id_token"])
       claims = nil
       if id_token && !id_token.empty?
@@ -205,8 +208,10 @@ module ZanAuth
     # of headers. Authenticates a Bearer token, or falls back to the session cookie when
     # +session_keys+ is provided. JWTs are verified locally; any other Bearer value is treated as
     # a static API key and introspected with ZanAuth.
-    def authenticate(request, audience, session_keys: nil, cookie_name: SessionClient::SESSION_COOKIE)
+    def authenticate(request, audience, session_keys: nil, cookie_name: SessionClient::SESSION_COOKIE, client_ip: nil)
       return SignedOut.new(code: "invalid_config", reason: "The expected audience is empty.") if audience.to_s.empty?
+
+      Internal.client_ip_fields(client_ip)
 
       authorization = header(request, "Authorization")
       if authorization && !authorization.empty?
@@ -217,7 +222,7 @@ module ZanAuth
         end
         return SignedIn.new(claims: @tokens.verify_access_token(token, audience), token: token) if token.count(".") == 2 || !@auth.confidential?
 
-        return static_key(token, audience)
+        return static_key(token, audience, client_ip)
       end
       if session_keys
         cookies = read_cookies(header(request, "Cookie"))
@@ -233,8 +238,8 @@ module ZanAuth
 
     private
 
-    def static_key(token, audience)
-      found = @tokens.introspect(token)
+    def static_key(token, audience, client_ip)
+      found = @tokens.introspect(token, client_ip: client_ip)
       raise TokenError.new("invalid_token", "The key is not active.") unless found.active?
       unless @tokens.send(:audience?, found.raw["aud"], audience)
         raise TokenError.new("invalid_audience", "The key is not meant for this audience.")

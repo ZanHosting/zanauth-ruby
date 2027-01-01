@@ -3,6 +3,19 @@
 module ZanAuth
   # Small internal helpers shared across the SDK. Not part of the public interface.
   module Internal
+    # The form field that tells ZanAuth the visitor's address for its IP address check, or none.
+    def self.client_ip_fields(client_ip)
+      return {} if client_ip.nil?
+
+      # IPAddr also takes a range, a zone and brackets, which make it more or other than one address.
+      raise ArgumentError unless client_ip.is_a?(String) && client_ip.valid_encoding? && !client_ip.match?(%r{[/%\[\]]})
+
+      IPAddr.new(client_ip)
+      { "za_client_ip" => client_ip }
+    rescue ArgumentError
+      raise ConfigError.new("invalid_config", "client_ip is one IP address, such as 203.0.113.7 or 2001:db8::1.")
+    end
+
     LOCAL_HOSTS = ["localhost", "127.0.0.1", "::1"].freeze
 
     module_function

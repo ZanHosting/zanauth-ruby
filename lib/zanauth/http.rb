@@ -11,6 +11,7 @@ module ZanAuth
     module_function
 
     def send_request(method, url, headers: {}, body: nil, timeout: 15.0, limit: MAX_BYTES)
+      check_header_values(headers)
       uri = URI.parse(url)
       request = Net::HTTPGenericRequest.new(method, !body.nil?, true, uri,
                                             { "User-Agent" => USER_AGENT, "Accept" => "application/json" }.merge(headers))
@@ -39,6 +40,16 @@ module ZanAuth
       raise
     rescue StandardError => e
       raise HttpError.new("network_error", "Could not reach ZanAuth: #{e.class.name}")
+    end
+
+    # Net::HTTP's own error for a line break repeats the whole value, a token or key with it.
+    # It strips the ends itself, so those stay allowed.
+    def check_header_values(headers)
+      headers.each do |name, value|
+        next unless value.to_s.b.strip.match?(/[\r\n]/)
+
+        raise ConfigError.new("invalid_config", "The #{name} header holds a line break. Look at the token or key you passed.")
+      end
     end
 
     # Fetches a JSON object from ZanAuth's endpoints; raises HttpError on OAuth or HTTP errors.

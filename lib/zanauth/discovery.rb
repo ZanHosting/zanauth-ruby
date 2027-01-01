@@ -3,10 +3,13 @@
 module ZanAuth
   # Caches the discovery document and signing keys (JWKS) for up to 10 minutes so removed keys
   # stop being trusted promptly. On a failed refresh, the cached copy is kept and retries wait
-  # 1 minute. An unknown +kid+ triggers an early JWKS refresh, also rate-limited to once per minute.
+  # 1 minute, until 24 hours after the last successful read: from then on there is no copy and
+  # the read's error is raised. An unknown +kid+ triggers an early JWKS refresh, also rate-limited to
+  # once per minute.
   class Discovery
     MAX_AGE = 600.0
     RETRY = 60.0
+    MAX_KEPT = 86_400.0
 
     # Cached document wrapper. Only one thread fetches at a time; other threads use the cached
     # copy and wait only when nothing is cached yet or when +early+ is requested.
@@ -21,7 +24,7 @@ module ZanAuth
       end
 
       def get(early: false)
-        value = @value
+        value = @value if @now.call - @read_at < MAX_KEPT
         return value if value && !early && @now.call - @read_at < MAX_AGE
 
         unless @reading.try_lock
@@ -51,7 +54,7 @@ module ZanAuth
             @error = e
           end
         end
-        raise @error if @value.nil?
+        raise @error if @value.nil? || now - @read_at >= MAX_KEPT
 
         @value
       end

@@ -3,6 +3,7 @@
 # ZanAuth SDK for Ruby using only the standard library.
 
 require "digest"
+require "ipaddr"
 require "json"
 require "net/http"
 require "openssl"

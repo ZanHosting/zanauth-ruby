@@ -90,6 +90,34 @@ end
     client.tokens.verify_id_token(jwt(es, good.merge("aud" => "app", "nonce" => "n"), { "typ" => "JWT", "crit" => crit }), "n")
   end
 end
+# Keys that can't be read again serve for 24 hours after the last good read, then the read's error comes.
+clock = 0.0
+served = { "k1" => {} }
+kept = ZanAuth.const_get(:Discovery)::Cached.new(-> { clock }) { served or raise ZanAuth::HttpError.new("network_error", "down") }
+check("keys are read", kept.get == { "k1" => {} })
+served = nil
+clock = 86_399.0
+check("kept keys serve within a day", kept.get == { "k1" => {} })
+[86_400.0, 86_401.0, 200_000.0].each do |at|
+  clock = at
+  refused("kept keys end at #{at}", "network_error") { kept.get }
+end
+served = { "k2" => {} }
+clock = 200_060.0
+check("the next good read brings them back", kept.get == { "k2" => {} })
+# A value no header carries is not repeated.
+begin
+  ZanAuth::Client.new(issuer, "app", api_url: "http://localhost:1", api_token: -> { "zk_SECRET\nX" }).api.galaxies.list.to_a
+  check("a line break in a token is refused", false)
+rescue ZanAuth::ConfigError => e
+  check("the refusal does not repeat the token", !e.full_message.include?("SECRET"))
+end
+# pp prints no more than inspect does.
+require "pp"
+{ "a private key" => ZanAuth::PrivateKey.new(key: "SECRET"), "a machine token" => ZanAuth::AccessToken.new(token: "SECRET", expires_at: 1, token_type: "Bearer", scope: nil),
+  "a session" => ZanAuth::Session.new(access_token: "SECRET", access_token_expires_at: 1, expires_at: 1, refresh_token: "SECRET") }.each do |what, object|
+  check("pp of #{what} leaves the secret out", !PP.pp(object, +"").include?("SECRET"))
+end
 # Without sub or iat, neither an access token nor an ID token is taken.
 { "no sub" => good.except("sub"), "an empty sub" => good.merge("sub" => ""), "no iat" => good.except("iat") }.each do |name, body|
   refused("an access token with #{name}", "invalid_token") { client.tokens.verify_access_token(jwt(es, body), "api") }

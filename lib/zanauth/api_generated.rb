@@ -985,6 +985,10 @@ module ZanAuth
         @transport = transport
       end
 
+      def delete_role_invite(galaxy_id, solar_system_id, role_invite_id, idempotency_key: nil)
+        @transport.request("DELETE", "/galaxies/#{ApiTransport.segment(galaxy_id)}/solar_systems/#{ApiTransport.segment(solar_system_id)}/team/role_invites/#{ApiTransport.segment(role_invite_id)}", idempotency_key: idempotency_key)
+      end
+
       def get(galaxy_id, solar_system_id, being_id, idempotency_key: nil)
         @transport.request("GET", "/galaxies/#{ApiTransport.segment(galaxy_id)}/solar_systems/#{ApiTransport.segment(solar_system_id)}/team/#{ApiTransport.segment(being_id)}", idempotency_key: idempotency_key)
       end
@@ -1209,6 +1213,10 @@ module ZanAuth
     class GalaxiesTeamApi
       def initialize(transport)
         @transport = transport
+      end
+
+      def delete_role_invite(galaxy_id, role_invite_id, idempotency_key: nil)
+        @transport.request("DELETE", "/galaxies/#{ApiTransport.segment(galaxy_id)}/team/role_invites/#{ApiTransport.segment(role_invite_id)}", idempotency_key: idempotency_key)
       end
 
       def get(galaxy_id, being_id, idempotency_key: nil)

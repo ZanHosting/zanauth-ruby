@@ -75,10 +75,11 @@ module ZanAuth
     end
 
     # Exchanges the session's refresh token for new tokens (refresh tokens rotate on use).
-    def refresh(session)
+    def refresh(session, client_ip: nil)
+      address = Internal.client_ip_fields(client_ip)
       refuse("The session has no refresh token.") if session.refresh_token.to_s.empty?
 
-      data = @auth.tokens({ "grant_type" => "refresh_token", "refresh_token" => session.refresh_token })
+      data = @auth.tokens({ "grant_type" => "refresh_token", "refresh_token" => session.refresh_token }.merge(address))
       claims = nil
       if data["id_token"].is_a?(String)
         claims = @tokens.send(:verify_refreshed_id_token, data["id_token"])

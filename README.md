@@ -39,7 +39,7 @@ ruby examples/1_web_sign_in.rb   # then open http://localhost:8000
 
 On your first visit, choose **Create an account** on the sign-in page, pick **Email code** (or set a password), and choose **Continue without one** when ZanAuth offers a backup sign-in method. Users of your app are stored separately from your ZanAuth dashboard account. If port 8000 is already in use, update the port in `examples/1_web_sign_in.rb` and update the redirect URI registered for your app in ZanAuth.
 
-Each client instance serves one issuer. Pass a client secret, a `ZanAuth::PrivateKey`, or nothing at all (for a public app) as the third argument.
+Each client instance serves one issuer. Pass a client secret, a `ZanAuth::PrivateKey`, or nothing at all (for a public app) as the third argument. It caches the issuer's signing keys and reads them again after 10 minutes; if that fails, the copy from the last good read serves for at most 24 hours after it.
 
 Anything marked as internal may change at any time.
 
@@ -58,11 +58,12 @@ sealed = client.session.seal(session, key)              # set sealed.cookies, cl
 
 ### ZanAuth-initiated sign-in
 
-If your app registers an `initiate_login_uri`, ZanAuth can initiate sign-in by redirecting the user to that URL with `iss` and `login_hint` query parameters:
+If your app registers an `initiate_login_uri`, ZanAuth can initiate sign-in by redirecting the user to that URL with `iss` and `login_hint` query parameters. An invite link also leads there and carries `za_invite_key`. Pass it on, or the invited user can't sign up.
 
 ```ruby
 clients = [first, second].to_h { |client| [client.issuer, client] }  # one client per issuer
-start = ZanAuth.start_from_initiate_login(params["iss"], params["login_hint"], redirect_uri) { |issuer| clients[issuer] }
+start = ZanAuth.start_from_initiate_login(params["iss"], params["login_hint"], redirect_uri,
+                                          invite_key: params["za_invite_key"]) { |issuer| clients[issuer] }
 # Seal start.pending and redirect to start.url, just like after client.sign_in.start.
 ```
 
@@ -79,6 +80,8 @@ result = client.request.authenticate(env, "urn:your-api")  # a Rack env, a reque
 halt 401 unless result.signed_in?
 result.claims.subject
 ```
+
+`client.sign_in.finish`, `client.session.refresh`, `client.tokens.introspect` and `client.request.authenticate` take an optional `client_ip:`, which goes to ZanAuth as `za_client_ip`. You need it when the organization or the app has the IP address check on, or a static key is limited to address ranges: without it ZanAuth sees your server's address, not the visitor's. ZanAuth uses it only when your app has a client secret. Pass it when you finish the sign-in and at every refresh: an app that passes it only at the refresh can still sign out a user who has both an IPv4 and an IPv6 address. Pass the address your server saw the request come from. If your app is behind a proxy or load balancer, use the address your own proxy recorded, and never a header that a visitor can set.
 
 ## Machine-to-machine tokens
 

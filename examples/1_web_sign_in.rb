@@ -52,6 +52,9 @@ serve(8000) do |env|
       [400, [], "Sign-in failed: #{e.code}"]
     end
   when "/logout"
+    # Only this app's own form signs out: another site's link is a GET, and its POST brings no SameSite=Lax cookie.
+    next redirect("/", []) unless env["REQUEST_METHOD"] == "POST" && cookies(env)["za_session"]
+
     redirect(CLIENT.sign_out.url(session(env), "#{BASE}/"), cleared(%w[za_session za_session.1]))
   else
     current = session(env)
@@ -70,8 +73,8 @@ serve(8000) do |env|
       end
       headers = set_cookies(CLIENT.session.seal(current, KEY))
     end
-    # A link sends this page's address along, so ZanAuth signs the user out without asking.
+    # The browser sends this app's address along, so ZanAuth signs the user out without asking.
     [200, headers + HTML, "Signed in as #{ERB::Util.html_escape(current.subject)}. " \
-                         "<a href=\"#{ERB::Util.html_escape(CLIENT.account.url)}\">Account</a> <a href=\"/logout\">Sign out</a>"]
+                         "<a href=\"#{ERB::Util.html_escape(CLIENT.account.url)}\">Account</a> <form method=\"post\" action=\"/logout\"><button>Sign out</button></form>"]
   end
 end

@@ -10,13 +10,23 @@ module ZanAuth
   end
   private_constant :ByName
 
+  # +pp+ and IRB print a Data by its members and pass over +inspect+: these print the same as +inspect+.
+  module PrintedAsInspected
+    def pretty_print(printer) = printer.text(inspect)
+  end
+  private_constant :PrintedAsInspected
+
   # State produced by +sign_in.start+ and required by +sign_in.finish+.
   PendingSignIn = Data.define(:state, :nonce, :code_verifier, :redirect_uri, :expires_at) do
     def inspect = "#<ZanAuth::PendingSignIn expires_at=#{expires_at}>"
     alias_method :to_s, :inspect
   end
 
-  SignInStart = Data.define(:url, :pending)
+  # +url+ carries +state+, +nonce+ and the login hint, so printing leaves it out.
+  SignInStart = Data.define(:url, :pending) do
+    def inspect = "#<ZanAuth::SignInStart pending=#{pending.inspect}>"
+    alias_method :to_s, :inspect
+  end
 
   # Tokens for a signed-in user. Timestamps are Unix seconds; +expires_at+ is ZanAuth's +za_session_exp+.
   # +subject+ and +issuer+ come from the verified ID token (empty strings if none was returned). +claims+
@@ -71,4 +81,5 @@ module ZanAuth
 
   [PendingSignIn, SignInStart, Session, SealedCookies, AccessToken, Claims, Introspection, SignedIn, SignedOut]
     .each { |type| type.singleton_class.prepend(ByName) }
+  [PendingSignIn, SignInStart, Session, SealedCookies, AccessToken, SignedIn].each { |type| type.include(PrintedAsInspected) }
 end

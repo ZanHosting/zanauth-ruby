@@ -10,6 +10,7 @@ module ZanAuth
     alias_method :to_s, :inspect
   end
   PrivateKey.singleton_class.prepend(ByName)
+  PrivateKey.include(PrintedAsInspected)
 
   module Keys
     MIN_RSA_BITS = 2048
