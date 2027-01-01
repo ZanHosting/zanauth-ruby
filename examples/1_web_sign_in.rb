@@ -34,6 +34,9 @@ rescue ZanAuth::Error
   nil
 end
 
+# The user's IP address, as this server saw the request come from. Behind a proxy or load balancer, use the address your own proxy recorded, and never a header that a visitor can set.
+def client_ip(env) = env["REMOTE_ADDR"]
+
 HTML = [["Content-Type", "text/html; charset=utf-8"]].freeze
 
 def redirect(to, headers) = [302, headers + [["Location", to]], ""]
@@ -46,7 +49,7 @@ serve(8000) do |env|
   when "/callback"
     begin
       pending = CLIENT.session.open_pending(cookies(env), KEY)
-      signed_in = CLIENT.sign_in.finish("#{BASE}/callback?#{env['QUERY_STRING']}", pending)
+      signed_in = CLIENT.sign_in.finish("#{BASE}/callback?#{env['QUERY_STRING']}", pending, client_ip: client_ip(env))
       redirect("/", set_cookies(CLIENT.session.seal(signed_in, KEY)) + cleared(["za_pending"]))
     rescue ZanAuth::Error => e
       [400, [], "Sign-in failed: #{e.code}"]
@@ -63,7 +66,7 @@ serve(8000) do |env|
     headers = []
     if current.refresh_token && Time.now.to_i >= current.access_token_expires_at - 30
       begin
-        current = CLIENT.session.refresh(current)
+        current = CLIENT.session.refresh(current, client_ip: client_ip(env))
       rescue ZanAuth::Error => e
         # Only invalid_grant ends the session. After anything else, such as an outage, it stays and the next request tries again.
         warn "Refresh failed: #{e.code} #{e.oauth_error}: #{e.message}" unless e.oauth_error == "invalid_grant"

@@ -2,6 +2,13 @@
 
 Versions follow [Calendar Versioning](https://calver.org): year, month, and a number that counts up within the month.
 
+## 2027.1.0
+
+- The library itself is unchanged since 2026.12.2.
+- The web sign-in example passes the user's IP address when it finishes the sign-in and at every refresh, as ZanAuth's IP address check needs.
+- The README says that adding a secret or a key to a machine takes the Credentials manager role.
+- The sign-up fields and an app's profile fields take only -1 (off), 1 (optional) or 100 (required), as their descriptions say.
+
 ## 2026.12.2
 
 - Signing keys and the discovery document that can't be read again are used for at most 24 hours: an app that hasn't been able to read ZanAuth's keys for 24 hours refuses tokens until it can.

@@ -94,7 +94,7 @@ Set `ZANAUTH_AUDIENCE` to your API's audience value, which is shown on that app'
 
 To see an API accept a machine's token, start example 2 and run the machine token example with `EXAMPLE_API_URL=http://localhost:8001/`; it sends the token there and prints the answer.
 
-The machine-token example signs with a key instead of the secret when `ZANAUTH_KEY_FILE` names one: an unencrypted PEM private key (Ed25519 by default). This makes the key and prints the public half, which you add to the machine in ZanAuth:
+The machine-token example signs with a key instead of the secret when `ZANAUTH_KEY_FILE` names one: an unencrypted PEM private key (Ed25519 by default). This makes the key and prints the public half, which you add to the machine in ZanAuth (adding a secret or a key to a machine takes the Credentials manager role):
 
 ```sh
 openssl genpkey -algorithm ed25519 -out machine-key.pem && openssl pkey -in machine-key.pem -pubout

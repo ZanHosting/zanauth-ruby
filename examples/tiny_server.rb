@@ -14,7 +14,7 @@ def serve(port)
       method, target = socket.gets.to_s.split
       next unless target
 
-      env = { "REQUEST_METHOD" => method }
+      env = { "REQUEST_METHOD" => method, "REMOTE_ADDR" => socket.peeraddr(false)[3] }
       while (line = socket.gets) && line != "\r\n"
         name, value = line.split(":", 2)
         env["HTTP_#{name.upcase.tr('-', '_')}"] = value.to_s.strip
