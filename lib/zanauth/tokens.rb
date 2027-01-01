@@ -146,6 +146,7 @@ module ZanAuth
       if alg.casecmp?("none") || !listed.is_a?(Array) || !listed.include?(alg)
         refuse("algorithm_not_allowed", "The issuer does not sign with this algorithm.")
       end
+      refuse("invalid_token", "JWT header has critical extensions (crit), and this SDK supports none.") if header.key?("crit")
 
       typ = header["typ"]
       if access

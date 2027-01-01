@@ -19,7 +19,8 @@ KEY = ENV.fetch("ZANAUTH_SESSION_KEY").unpack1("m0")
 # On any other plain HTTP address sign-in will fail, which is intentional: serve your app over HTTPS.
 FLAGS = "HttpOnly; SameSite=Lax; Path=/#{BASE.start_with?("http://localhost") ? "" : "; Secure"}"
 
-def cookies(env) = env["HTTP_COOKIE"].to_s.split(";").to_h { |part| part.strip.split("=", 2) }
+# A part without "=" is no cookie of ours and is passed over.
+def cookies(env) = env["HTTP_COOKIE"].to_s.split(";").map { |part| part.strip.split("=", 2) }.select { |pair| pair.size == 2 }.to_h
 
 def cleared(names) = names.map { |name| ["Set-Cookie", "#{name}=; Max-Age=0; #{FLAGS}"] }
 
@@ -58,7 +59,15 @@ serve(8000) do |env|
 
     headers = []
     if current.refresh_token && Time.now.to_i >= current.access_token_expires_at - 30
-      current = CLIENT.session.refresh(current)
+      begin
+        current = CLIENT.session.refresh(current)
+      rescue ZanAuth::Error => e
+        # Only invalid_grant ends the session. After anything else, such as an outage, it stays and the next request tries again.
+        warn "Refresh failed: #{e.code} #{e.oauth_error}: #{e.message}" unless e.oauth_error == "invalid_grant"
+        next [503, [], "We couldn't refresh your session right now. Reload the page to try again."] unless e.oauth_error == "invalid_grant"
+
+        next [200, cleared(%w[za_session za_session.1]) + HTML, '<a href="/login">Sign in again</a>']
+      end
       headers = set_cookies(CLIENT.session.seal(current, KEY))
     end
     # A link sends this page's address along, so ZanAuth signs the user out without asking.

@@ -83,6 +83,13 @@ good = { "iss" => issuer, "aud" => "api", "sub" => "u-1", "iat" => NOW, "exp" =>
 }.each do |name, (body, header, code)|
   refused(name, code) { client.tokens.verify_access_token(jwt(es, body, header), "api") }
 end
+# A header with "crit" is refused, whatever it holds.
+[["x-unknown"], []].each do |crit|
+  refused("an access token with crit #{crit}", "invalid_token") { client.tokens.verify_access_token(jwt(es, good, { "crit" => crit }), "api") }
+  refused("an ID token with crit #{crit}", "invalid_token") do
+    client.tokens.verify_id_token(jwt(es, good.merge("aud" => "app", "nonce" => "n"), { "typ" => "JWT", "crit" => crit }), "n")
+  end
+end
 # Without sub or iat, neither an access token nor an ID token is taken.
 { "no sub" => good.except("sub"), "an empty sub" => good.merge("sub" => ""), "no iat" => good.except("iat") }.each do |name, body|
   refused("an access token with #{name}", "invalid_token") { client.tokens.verify_access_token(jwt(es, body), "api") }

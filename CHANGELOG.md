@@ -2,6 +2,12 @@
 
 Versions follow [Calendar Versioning](https://calver.org): year, month, and a number that counts up within the month.
 
+## 2026.12.1
+
+- A token whose header has `crit` is refused, as RFC 7515 requires.
+- The web sign-in example keeps the session when a refresh fails for a passing reason, and ends it only when ZanAuth answers `invalid_grant`.
+- The web sign-in example keeps running after a request it can't read.
+
 ## 2026.12.0
 
 Initial release.

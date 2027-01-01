@@ -1,4 +1,4 @@
-# Publishes the gem to RubyGems when a version tag (v2026.12.0) is pushed.
+# Publishes the gem to RubyGems when a version tag (v2026.12.1) is pushed.
 # It uses RubyGems trusted publishing: the gem's settings on rubygems.org name this
 # repository and this workflow, so no API key is stored anywhere.
 # The first version is published by hand; the first step ends the job green when the
